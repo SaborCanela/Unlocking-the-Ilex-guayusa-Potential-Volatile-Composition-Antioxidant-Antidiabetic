@@ -1,0 +1,19 @@
+esquema,endpoint,grupo,metodo,n,media,se,media ± EE,letras
+ubicacion-edad,log10_IC50,Alto Pano-0,ABTS,3,2.0821442533227614,0.01584649318594309,2.082 ± 0.016,b
+ubicacion-edad,log10_IC50,Alto Pano-0,DPPH,3,1.2408749822145244,0.015846493185943084,1.241 ± 0.016,a
+ubicacion-edad,log10_IC50,Alto Tena-0,ABTS,3,2.10719731580301,0.01584649318594309,2.107 ± 0.016,b
+ubicacion-edad,log10_IC50,Alto Tena-0,DPPH,3,1.950565903570249,0.01584649318594309,1.951 ± 0.016,a
+ubicacion-edad,log10_IC50,Talag-0,ABTS,3,2.132690511287888,0.015846493185943094,2.133 ± 0.016,b
+ubicacion-edad,log10_IC50,Talag-0,DPPH,3,1.207704675795678,0.01584649318594308,1.208 ± 0.016,a
+ubicacion-edad,log10_IC50,Alto Pano-1,ABTS,NA,NA,NA,  NA ±   NA,
+ubicacion-edad,log10_IC50,Alto Pano-1,DPPH,3,1.3332966588202253,0.01584649318594308,1.333 ± 0.016,a
+ubicacion-edad,log10_IC50,Alto Tena-1,ABTS,NA,NA,NA,  NA ±   NA,
+ubicacion-edad,log10_IC50,Alto Tena-1,DPPH,3,1.4209464651686683,0.015846493185943087,1.421 ± 0.016,a
+ubicacion-edad,log10_IC50,Talag-1,ABTS,NA,NA,NA,  NA ±   NA,
+ubicacion-edad,log10_IC50,Talag-1,DPPH,3,1.7020180791218529,0.015846493185943084,1.702 ± 0.016,a
+ubicacion-edad,log10_IC50,Alto Pano-2,ABTS,2,2.0176297943266372,0.01940791125902556,2.018 ± 0.019,a
+ubicacion-edad,log10_IC50,Alto Pano-2,DPPH,NA,NA,NA,  NA ±   NA,
+ubicacion-edad,log10_IC50,Alto Tena-2,ABTS,3,2.1474871228737413,0.01584649318594309,2.147 ± 0.016,a
+ubicacion-edad,log10_IC50,Alto Tena-2,DPPH,NA,NA,NA,  NA ±   NA,
+ubicacion-edad,log10_IC50,Talag-2,ABTS,3,2.1724607178923856,0.01584649318594309,2.172 ± 0.016,a
+ubicacion-edad,log10_IC50,Talag-2,DPPH,NA,NA,NA,  NA ±   NA,

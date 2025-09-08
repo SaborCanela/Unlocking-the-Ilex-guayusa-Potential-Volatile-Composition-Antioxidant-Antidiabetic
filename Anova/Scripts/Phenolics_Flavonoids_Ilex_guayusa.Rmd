@@ -1,0 +1,406 @@
+---
+title: "Quantification of phenolic compounds and flavonoids in *Ilex guayusa*"
+author: "Gabriela Salazar, Thomas Garzón"
+date: "2025-08-18"
+output:
+  github_document:
+    toc: true
+    toc_depth: 3
+---
+
+```{r setup, include=FALSE}
+
+knitr::opts_chunk$set(echo = TRUE)
+usethis::git_vaccinate()
+
+```
+
+# General objective
+
+The present work aims to evaluate differences in the production of phenolic compounds and flavonoids in *Ilex guayusa* at different ages.
+
+## Data loading
+
+R libraries used are listed below:
+
+```{r bibliotecas, echo=TRUE, message=FALSE, warning=FALSE, error=FALSE, results='hide'}
+
+# Library loading
+# Install manually if needed:
+# install.packages(c("readxl","dplyr","ggplot2","car","agricolae"))
+
+library(readxl)
+library(dplyr)
+library(ggplot2)
+library(car)        # e.g., Levene / Type II Anova
+library(agricolae)  # HSD.test (Tukey) and base plots
+# For marginal means and Tukey compact letters
+# install.packages(c("emmeans","multcomp"))
+library(emmeans)
+library(multcomp)  # provides 'cld' for emmeans objects
+```
+
+The project's working directory was used as the default path.
+
+```{r directorio}
+
+ppath <- "../ANOVA"
+
+```
+
+Data were uploaded according to their source information.
+
+```{r data, warning=FALSE}
+# Total phenolics
+fenoles_df <- data.frame(read_excel(file.path(ppath, "../Data/DATA.xlsx"), sheet = 1))
+
+# Total flavonoids
+flavonoides_df <- data.frame(read_excel(file.path(ppath, "../Data/DATA.xlsx"), sheet = 2))
+
+```
+
+## Factor conversion (simple and explicit)
+
+Convert categorical variables (ubicacion, edad, grupos) to factor.
+
+Purpose: Ensure ANOVA models correctly treat variables as experimental factors (not numeric).
+
+```{r}
+# Conversión a factor (simple y explícita)
+fenoles_df <- fenoles_df |>
+  mutate(
+    ubicacion = factor(ubicacion),
+    edad      = factor(edad),
+    grupos    = factor(grupos)
+  )
+
+flavonoides_df <- flavonoides_df |>
+  mutate(
+    ubicacion = factor(ubicacion),
+    edad      = factor(edad),
+    grupos    = factor(grupos)
+  )
+
+glimpse(fenoles_df)
+glimpse(flavonoides_df)
+
+# (Optional)
+totalphenolics   <- fenoles_df
+totalflavonoids  <- flavonoides_df
+```
+
+# Phenolics
+
+## Anova
+
+Fit a one-way ANOVA with “grupos”.
+
+Fit a factorial ANOVA with ubicacion × edad.
+
+Obtain Type I and Type II ANOVA tables.
+
+Purpose: Assess statistical significance of main factors and their interaction on phenolics production.
+
+```{r}
+#ANOVA 1 vía (factor: grupos)
+modelo_bs <- aov(total_phenolics ~ grupos, data = totalphenolics)
+summary(modelo_bs)
+
+# Modelo ANOVA con interacción
+fit_feno <- aov(total_phenolics ~ ubicacion * edad, data = fenoles_df)
+
+# Tabla ANOVA (tipo I clásica)
+summary(fit_feno)
+
+# Alternativa tipo II (marginal) con 'car'
+Anova(lm(total_phenolics ~ ubicacion * edad, data = fenoles_df), type = 2)
+```
+
+## Assumptions
+
+Residual normality test (Shapiro–Wilk).
+
+Homogeneity of variances (Levene).
+
+Create a summary table with p-values and qualitative interpretation.
+
+Purpose: Validate ANOVA assumptions before interpreting results.
+
+```{r}
+# Normalidad de residuales
+shapiro_feno <- shapiro.test(residuals(fit_feno))
+
+# Homogeneidad de varianzas (Levene) con interacción completa
+levene_feno <- leveneTest(total_phenolics ~ ubicacion * edad, data = fenoles_df)
+
+supuestos_feno <- tibble(
+  sheet      = "Fenoles",
+  response   = "total_phenolics",
+  shapiro_p  = round(shapiro_feno$p.value, 4),
+  levene_p   = round(levene_feno$`Pr(>F)`[1], 4),
+  normalidad = ifelse(shapiro_feno$p.value > 0.05, "No se rechaza normalidad", "Se rechaza normalidad"),
+  homogeneidad = ifelse(levene_feno$`Pr(>F)`[1] > 0.05, "Varianzas homogéneas", "Varianzas heterogéneas")
+)
+supuestos_feno
+
+```
+
+## Multiple comparisons
+
+Apply TukeyHSD for ubicacion, edad and their interaction.
+
+Run HSD.test (agricolae) for factor “grupos”.
+
+Purpose: Identify which pairs of means differ significantly after ANOVA.
+
+```{r}
+# Tukey clásico por factor principal y por interacción
+TukeyHSD(fit_feno, which = "ubicacion")
+TukeyHSD(fit_feno, which = "edad")
+TukeyHSD(fit_feno, which = "ubicacion:edad")
+
+tukey_bs <- HSD.test(modelo_bs, trt = "grupos", group = TRUE, console = TRUE)
+tukey_bs$groups  # letras por grupo
+```
+
+## Plots
+
+#Tukey
+
+Show the classic Tukey plot from HSD.test over “grupos”.
+
+Purpose: Visualize differences among groups with significance letters.
+
+```{r}
+tk_TPC <- plot(tukey_bs,
+     cex.names = 0.9,
+     ylab = "Average of total phenolics",
+     xlab = "Groups",
+     main = "Tukey — total phenolics",
+     font.main = 3)
+tk_TPC
+
+# Save plot (wider)
+# Save as PDF
+#pdf("tk_TPC.pdf", width = 6, height = 4)
+#plot(tukey_bs,
+#     cex.names = 0.9,
+#     ylab = "Average of total phenolics",
+#     xlab = "Groups",
+#     main = "Tukey — total phenolics",
+#     font.main = 3)
+#dev.off()
+
+# Save as PNG
+#png("tk_TPC.png", width = 6, height = 4, units = "in", res = 300)
+#plot(tukey_bs,
+#     cex.names = 0.9,
+#     ylab = "Average of total phenolics",
+#     xlab = "Groups",
+#     main = "Tukey — total phenolics",
+#     font.main = 3)
+#dev.off()
+
+```
+
+### Boxplot
+
+Phenolics boxplot by location, faceted by age.
+
+Purpose: Graphically explore distribution and detect patterns or possible interactions.
+
+```{r}
+# Boxplot por ubicación facet por edad
+ggplot(fenoles_df, aes(x = ubicacion, y = total_phenolics, fill = ubicacion)) +
+  geom_boxplot(width = 0.7, alpha = 0.85, outlier.shape = 21) +
+  facet_wrap(~ edad, nrow = 1) +
+  labs(title = "Phenolics: distribution by location (facet by age)",
+       x = "Location", y = "Total phenolics") +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "none")
+
+```
+
+# Flavonoids
+
+## Anova
+
+One-way ANOVA by grupos.
+
+Factorial ANOVA ubicacion × edad.
+
+Purpose: Repeat ANOVA for the response “total flavonoids”.
+
+```{r}
+modelo_bx <- aov(total_flavonoids ~ grupos, data = totalflavonoids)
+summary(modelo_bx)
+
+
+fit_flav <- aov(total_flavonoids ~ ubicacion * edad, data = flavonoides_df)
+
+summary(fit_flav)
+Anova(lm(total_flavonoids ~ ubicacion * edad, data = flavonoides_df), type = 2)
+```
+
+## Assumptions
+
+Normality (Shapiro–Wilk).
+
+Homogeneity of variances (Levene).
+
+Summary table with qualitative interpretation.
+
+Purpose: Check that flavonoids data meet ANOVA criteria.
+
+```{r}
+shapiro_flav <- shapiro.test(residuals(fit_flav))
+shapiro_flav
+
+levene_flav <- leveneTest(total_flavonoids ~ ubicacion * edad, data = flavonoides_df)
+levene_flav
+
+supuestos_flav <- tibble::tibble(
+  variable = "total_flavonoids",
+  shapiro_p = round(shapiro_flav$p.value, 4),
+  levene_p  = round(levene_flav$`Pr(>F)`[1], 4),
+  normalidad = ifelse(shapiro_flav$p.value > 0.05, "No se rechaza normalidad", "Se rechaza normalidad"),
+  homogeneidad = ifelse(levene_flav$`Pr(>F)`[1] > 0.05, "Varianzas homogéneas", "Varianzas heterogéneas")
+)
+supuestos_flav
+```
+
+## Multiple comparisons
+
+TukeyHSD for location, age and interaction.
+
+HSD.test for grupos.
+
+Purpose: Determine which comparisons are significant.
+
+```{r}
+TukeyHSD(fit_flav, which = "ubicacion")
+TukeyHSD(fit_flav, which = "edad")
+TukeyHSD(fit_flav, which = "ubicacion:edad")
+
+tukey_bx <- HSD.test(modelo_bx, trt = "grupos", group = TRUE, console = TRUE)
+tukey_bx$groups
+```
+
+## Plots
+
+### Tukey
+
+Base R plot with Tukey letters for grupos.
+
+Purpose: Facilitate visual interpretation of differences.
+
+```{r}
+tk_TFC <- plot(tukey_bx,
+     cex.names = 0.9,
+     ylab = "Average total flavonoids",
+     xlab = "Groups",
+     main = "Tukey — total flavonoids",
+     font.main = 3)
+
+# Save plot (wider)
+# Save as PDF
+#pdf("tk_TFC.pdf", width = 6, height = 4)
+#plot(tukey_bx,
+#     cex.names = 0.9,
+#     ylab = "Average of total phenolics",
+#     xlab = "Groups",
+#     main = "Tukey — total phenolics",
+#     font.main = 3)
+#dev.off()
+
+# Save as PNG
+#png("tk_TFC.png", width = 6, height = 4, units = "in", res = 300)
+#plot(tukey_bx,
+#     cex.names = 0.9,
+#     ylab = "Average of total phenolics",
+#     xlab = "Groups",
+#     main = "Tukey — total phenolics",
+#     font.main = 3)
+#dev.off()
+
+```
+
+### Boxplot
+
+Flavonoids boxplot by location, faceted by age.
+
+Purpose: Show variation across locations and ages, highlighting possible interactions.
+
+```{r}
+ggplot(flavonoides_df, aes(x = ubicacion, y = total_flavonoids, fill = ubicacion)) +
+  geom_boxplot(width = 0.7, alpha = 0.85, outlier.shape = 21) +
+  facet_wrap(~ edad, nrow = 1) +
+  labs(title = "Flavonoids: distribution by location (facet by age)",
+       x = "Location", y = "Total flavonoids") +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "none")
+```
+
+# Factor-wise splits
+
+We repeated the same steps as above to visualize by factor; ultimately, little variability across factors was found.
+
+## Phenolics by location — Tukey
+
+```{r}
+# 1) Ubicación
+modelo_feno_ubic_1v <- aov(total_phenolics ~ ubicacion, data = fenoles_df)
+tukey_feno_ubic_1v  <- HSD.test(modelo_feno_ubic_1v, trt = "ubicacion", group = TRUE, console = TRUE)
+
+plot(tukey_feno_ubic_1v,
+     cex.names = 0.9,
+     ylab = "Average of total phenolics",
+     xlab = "Ubicación",
+     main = "Tukey (1-vía) — Fenoles por ubicación",
+     font.main = 3)
+```
+
+## Phenolics by age — Tukey
+
+```{r}
+# 2) Edad
+modelo_feno_edad_1v <- aov(total_phenolics ~ edad, data = fenoles_df)
+tukey_feno_edad_1v  <- HSD.test(modelo_feno_edad_1v, trt = "edad", group = TRUE, console = TRUE)
+
+plot(tukey_feno_edad_1v,
+     cex.names = 0.9,
+     ylab = "Average of total phenolics",
+     xlab = "Edad",
+     main = "Tukey (1-vía) — Fenoles por edad",
+     font.main = 3)
+```
+
+## Flavonoids by location — Tukey
+
+```{r}
+# 1) Ubicación
+modelo_flav_ubic_1v <- aov(total_flavonoids ~ ubicacion, data = flavonoides_df)
+tukey_flav_ubic_1v  <- HSD.test(modelo_flav_ubic_1v, trt = "ubicacion", group = TRUE, console = TRUE)
+
+plot(tukey_flav_ubic_1v,
+     cex.names = 0.9,
+     ylab = "Average total flavonoids",
+     xlab = "Ubicación",
+     main = "Tukey (1-vía) — Flavonoides por ubicación",
+     font.main = 3)
+```
+
+## Flavonoids by age — Tukey
+
+```{r}
+# 2) Edad
+modelo_flav_edad_1v <- aov(total_flavonoids ~ edad, data = flavonoides_df)
+tukey_flav_edad_1v  <- HSD.test(modelo_flav_edad_1v, trt = "edad", group = TRUE, console = TRUE)
+
+plot(tukey_flav_edad_1v,
+     cex.names = 0.9,
+     ylab = "Average total flavonoids",
+     xlab = "Edad",
+     main = "Tukey (1-vía) — Flavonoides por edad",
+     font.main = 3)
+```
